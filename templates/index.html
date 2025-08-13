@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interview Bot</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: auto; padding: 20px; background: #f4f4f4; }
+        .chat-box { background: #fff; padding: 10px; border-radius: 8px; min-height: 300px; overflow-y: auto; }
+        .message { margin: 5px 0; padding: 8px; border-radius: 5px; }
+        .user { background: #d1e7ff; }
+        .bot { background: #f1f0f0; }
+        button { padding: 10px 20px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h2>🎤 Interview Bot</h2>
+    <div class="chat-box" id="chat"></div>
+    <button id="micBtn" onclick="toggleMic()">🎙 Start Listening</button>
+    <button onclick="sendText()">Send</button>
+    <input type="text" id="userInput" placeholder="Type here...">
+    
+    <script>
+        let listening = false;
+
+        function appendMessage(text, sender) {
+            let chat = document.getElementById("chat");
+            let msg = document.createElement("div");
+            msg.classList.add("message", sender);
+            msg.innerText = text;
+            chat.appendChild(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function toggleMic() {
+            if (!listening) {
+                await fetch("/start-listening", { method: "POST" });
+                listening = true;
+                document.getElementById("micBtn").innerText = "🛑 Stop Listening";
+            } else {
+                let res = await fetch("/stop-listening", { method: "POST" });
+                let data = await res.json();
+                listening = false;
+                document.getElementById("micBtn").innerText = "🎙 Start Listening";
+                document.getElementById("userInput").value = data.text;
+            }
+        }
+
+        async function sendText() {
+            let text = document.getElementById("userInput").value;
+            if (!text) return;
+            appendMessage(text, "user");
+            document.getElementById("userInput").value = "";
+
+            let res = await fetch("/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text })
+            });
+            let data = await res.json();
+            appendMessage(data.reply, "bot");
+        }
+
+        // Start interview automatically on load
+        window.onload = async () => {
+            let res = await fetch("/start-interview");
+            let data = await res.json();
+            appendMessage(data.reply, "bot");
+        };
+    </script>
+</body>
+</html>
